@@ -2,7 +2,7 @@
 
 See every pane in [Rex](https://www.superlogical.com/rex) in one small floating list: which coding agents are working, which one needs you, and what else is running.
 
-![Two agents are working. One of them stops to ask for permission, and its dot turns blue. A click on its line opens its tab. Then the list folds into a narrow strip.](docs/demo.gif)
+![A narrow strip floats at the top left of a full screen of agent output. The dot of tab 2 turns blue, and tab 2 opens with a question from the agent. Tab 3 opens, with a dev server beside a shell. The strip unfolds into the list, which is dragged to the right and back.](docs/demo.gif)
 
 - **One list for all sessions.** It has the agents, dev servers and shells of every session, and it floats in every tab.
 - **A dot for each agent.** Blue means that the agent needs you.
@@ -33,11 +33,11 @@ You need Rex Server 1.1. On 26 December 2026 that was a preview: choose the Prev
    rex config reload
    ```
 
-The list opens at the top left of every tab. Drag it to another place, and it moves there in all of them. In these pictures it is on the right. It stays on after a restart.
+The list opens at the top left of every tab. It stays on after a restart.
 
 ## What the list shows
 
-<img src="docs/list.png" width="230" align="right" alt="The open list: the sessions storefront, api and docs, with one line for each of their panes">
+![The open list at the top left, over the output of an agent](docs/open.png)
 
 Panes are grouped by session, with one line each. The number is the tab's number, so `cmd+3` goes to the tab with a `3`. Only the first pane of a tab has it, and only the first nine tabs. The bar marks the pane you are in.
 
@@ -57,21 +57,27 @@ An agent has the name of its pane if you gave it one, or else the name of its ta
 
 The dot turns blue in every tab, so you see it wherever you are. Click the line to go to the agent.
 
-![The tests agent asks if it may run a command. Its line says "needs you" and has the bar, because its tab is open.](docs/needs-you.png)
+![Tab 2 is open. Its agent asks if it may run a command, and the dot of tab 2 in the strip is blue.](docs/needs-you.png)
 
 ### Dev servers and shells
 
 Panes without an agent are dim, so that the agents stand out. A command shows once it has run for about a second.
 
-![A tab with npm run dev above an empty shell. The list has a line for both.](docs/programs.png)
+![Tab 3 has npm run dev on the left and a shell on the right. The list has a line for each: npm run dev, and storefront for the folder of the shell.](docs/programs.png)
 
 ### Folded
 
 Your key, or a click on `«`, folds the list. The strip has the same panes in the same order.
 
-![The list folded into a strip of tab numbers and dots at the edge of the window](docs/folded.png)
+![The list folded into a strip of tab numbers and dots at the top left, over the output of an agent](docs/folded.png)
 
 The list takes at most half of the tab's height. If it is longer, it ends in a count such as `+3`. Shells are left out first, then other programs, then agents.
+
+### Move it
+
+Drag the list by its title. If Rex hides the titles of your panes, move the pointer to the top of the list and the title appears. Drop the list where you like, and it moves there in every tab.
+
+![The list on the right side, over the shell](docs/moved.png)
 
 ## Options
 
@@ -144,6 +150,7 @@ printf '\033]7501;state=clear:id=run-intent.needs-you\033\\'
 
 - **The first click only selects the list.** Rex for Mac 1.0.2 uses it to focus the pane, so click again to go somewhere.
 - **A click on another tab needs Remote Control.** Turn it on in Rex's Settings > General.
+- **The title can be hard to reach at the top left.** If Rex hides its toolbar, the buttons of the window can open over the list. Move the pointer away and try again.
 - **Commands are visible.** If your shell puts the command in the terminal's title, as Oh My Zsh does, the list shows all of it, in every tab. That includes a password you typed in a command. Otherwise it shows only the program's name.
 - **Everything stays on your machine.** rex-roster uses no network and runs no other programs. It reads the titles, processes and statuses of your panes from Rex, and saves its place and size in `~/.local/state/rex-roster`.
 - **A Rex update can break it.** The API for blocks is still experimental. On a server older than 1.1, the plugin does nothing.
