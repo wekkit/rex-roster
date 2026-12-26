@@ -13,19 +13,21 @@ See every pane in [Rex](https://www.superlogical.com/rex) in one small floating 
 
 You need Rex Server 1.1. On 26 December 2026 that was a preview: choose the Preview channel in Settings > Server > Server Version. rex-roster has been tried in Rex for Mac 1.0.2, and not yet in the other Rex apps.
 
+Once it is on, the list opens at the top left of every tab, and it stays on after a restart.
+
+### By hand
+
 1. Clone the plugin beside your Rex config:
 
    ```sh
    git clone https://github.com/wekkit/rex-roster ~/.config/rex/plugins/rex-roster
    ```
 
-2. Load it in `~/.config/rex/init.lua`, with a key of your choice:
+2. Load it in `~/.config/rex/init.lua`, with a key of your choice. Create the file if you do not have it.
 
    ```lua
-   require("plugins.rex-roster").setup{ key = "ctrl+a>a" }
+   require("plugins.rex-roster").setup{ key = "shift+cmd+a" }
    ```
-
-   `ctrl+a>a` means Ctrl+A, then A.
 
 3. Reload Rex, and press your key:
 
@@ -33,7 +35,19 @@ You need Rex Server 1.1. On 26 December 2026 that was a preview: choose the Prev
    rex config reload
    ```
 
-The list opens at the top left of every tab. It stays on after a restart.
+### With rexpkg
+
+This works once rex-roster is listed in the [community marketplace](https://rexpluginmarketplace.com). With [rexpkg](https://github.com/bedirhangull/rexpkg) set up, run:
+
+```sh
+rexpkg install rex-roster
+```
+
+No key is bound at first. Open the command palette and choose "Rex Roster: Show or Hide in Every Tab". To add a key, change the plugin's entry in `~/.config/rex/rexpkg/options.lua` and run `rex config reload`:
+
+```lua
+["rex-roster"] = { key = "shift+cmd+a" },
+```
 
 ## What the list shows
 
@@ -89,11 +103,13 @@ Drag the list by its title. If Rex hides the titles of your panes, move the poin
 | `next_pane` | none | Goes to the next pane, and skips the list. |
 | `previous_pane` | none | Goes to the previous pane, and skips the list. |
 
+A key can also be a sequence: `ctrl+a>a` is Ctrl+A, then A. Rex then keeps Ctrl+A for itself, so it no longer goes to the start of the line in your shell.
+
 Rex's own `cmd+]` and `cmd+[` also stop at the list, because it is a pane too. To skip it, give those keys to rex-roster:
 
 ```lua
 require("plugins.rex-roster").setup{
-  key = "ctrl+a>a",
+  key = "shift+cmd+a",
   next_pane = "cmd+]",
   previous_pane = "cmd+[",
 }
