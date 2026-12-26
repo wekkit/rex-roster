@@ -1,101 +1,181 @@
 # rex-roster
 
-A small floating list of every pane in [Rex](https://www.superlogical.com/rex), grouped by session. It shows what each coding agent is doing, and which ones need you.
+See every pane in [Rex](https://www.superlogical.com/rex) in one small floating list: which coding agents are working, which one needs you, and what else is running.
 
-This is a personal project. Superlogical, which makes Rex, does not make or support it.
+![Two agents are working. One of them stops to ask for permission, and its dot turns blue. A click on its line opens its tab. Then the list folds into a narrow strip.](docs/demo.gif)
 
-```
-  my-app
-1 ● lead · working
-2 ● tests · needs you
-3 ▸ npm run dev
-  · my-app
-  website
-4 ○ lead · idle
-                         «
-```
-
-Each tab has its own copy of the list, in the same place. Folded, the list is a strip of tab numbers and marks. It takes up to half of the tab's height. A longer list ends in a count such as `+3`: shells are hidden first, then other programs, then agents.
-
-| Mark | Meaning |
-|---|---|
-| `●` yellow | The agent is working. |
-| `●` blue | The agent needs you. |
-| `●` green | The agent has finished. |
-| `○` green | The agent is idle. |
-| `●` red | The agent failed. |
-| `▸` | Another program is running. |
-| `·` | A shell is at its prompt. The name is its folder. |
-
-The number is the one that `cmd+1` to `cmd+9` use for the tab. Only the first pane of a tab shows it.
-
-**Typed commands are visible.** For a program that you start in a shell, the list shows the whole command as you typed it, in every tab. A password in a command is then on screen too, for example while you share it.
+- **One list for all sessions.** It has the agents, dev servers and shells of every session, and it floats in every tab.
+- **A dot for each agent.** Blue means that the agent needs you.
+- **Click to go there.** A line takes you to its pane, also in another session.
+- **Small when you want it.** One key folds the list into a strip of numbers and dots.
 
 ## Install
 
-rex-roster needs Rex Server 1.1, which was a preview on 26 December 2026, so an update of Rex can break it. On an older server it does nothing.
+You need Rex Server 1.1. On 26 December 2026 that was a preview: choose the Preview channel in Settings > Server > Server Version. rex-roster has been tried in Rex for Mac 1.0.2, and not yet in the other Rex apps.
 
-1. Clone the repository and link it into Rex's configuration. Keep the name `rex-roster`, because the files load each other by it.
+1. Clone the plugin beside your Rex config:
 
    ```sh
-   git clone https://github.com/wekkit/rex-roster ~/dev/rex-roster
-   ln -s ~/dev/rex-roster ~/.config/rex/rex-roster
+   git clone https://github.com/wekkit/rex-roster ~/.config/rex/plugins/rex-roster
    ```
 
-2. Add this to `~/.config/rex/init.lua`. `setup` takes a function that binds a letter to an action, so you choose the prefix.
+2. Load it in `~/.config/rex/init.lua`, with a key of your choice:
 
    ```lua
-   require("rex-roster").setup(function(letter, action) rex.bind("ctrl+a>" .. letter, action) end)
+   require("plugins.rex-roster").setup{ key = "ctrl+a>a" }
    ```
 
-3. Run `rex config reload`, then press `ctrl+a`, `a`.
+   `ctrl+a>a` means Ctrl+A, then A.
 
-## Use
+3. Reload Rex, and press your key:
 
-| Action | Keys | Effect |
-|---|---|---|
-| `rex_roster_fold` | your prefix, then `a` | Shows the list, then folds and unfolds it. |
-| `rex_roster_toggle` | none | Shows or hides the list in every tab. |
-| `rex_roster_next_pane`, `rex_roster_previous_pane` | `cmd+]`, `cmd+[` | Move between panes and skip the list. They replace Rex's own keys. |
+   ```sh
+   rex config reload
+   ```
 
-Click a line to go to that pane, or drag the list to move it in every tab. To jump to another tab, turn on Remote Control in Rex's Settings > General.
+The list opens at the top left of every tab. Drag it to another place, and it moves there in all of them. In these pictures it is on the right. It stays on after a restart.
 
-## Agents
+## What the list shows
 
-An agent appears once it reports its status to Rex. `agents.lua` has the list of agents it knows: pi, Claude Code, Codex, OpenCode, Crush, Gemini, Cursor and Amp.
+<img src="docs/list.png" width="230" align="right" alt="The open list: the sessions storefront, api and docs, with one line for each of their panes">
 
-### Replies that need you
+Panes are grouped by session, with one line each. The number is the tab's number, so `cmd+3` goes to the tab with a `3`. Only the first pane of a tab has it, and only the first nine tabs. The bar marks the pane you are in.
 
-An agent shows as "needs you" when it reports the state `blocked`, such as for a permission or a question box. A reply that only ends with a question is reported as finished.
+An agent has the name of its pane if you gave it one, or else the name of its tab.
 
-To mark such a reply too, let the agent print a second status record in its terminal when it stops. This uses Rex's [Program Status Protocol](https://www.superlogical.com/rex/docs/build/program-status.md):
+| Line | Meaning |
+| --- | --- |
+| <img src="docs/state/working.png" width="153" alt="yellow dot, working"> | The agent is working. |
+| <img src="docs/state/needs-you.png" width="153" alt="blue dot, needs you"> | The agent waits for you, for example for a permission. |
+| <img src="docs/state/ready.png" width="153" alt="green dot, ready"> | The agent has finished. |
+| <img src="docs/state/idle.png" width="153" alt="green ring, idle"> | The agent has nothing to do. |
+| <img src="docs/state/failed.png" width="153" alt="red dot, failed"> | The agent stopped with an error. |
+| <img src="docs/state/program.png" width="153" alt="small triangle, npm run dev"> | Another program is running, with its command. |
+| <img src="docs/state/shell.png" width="153" alt="small dot, storefront"> | A shell is at its prompt, with its folder. |
+
+### When an agent needs you
+
+The dot turns blue in every tab, so you see it wherever you are. Click the line to go to the agent.
+
+![The tests agent asks if it may run a command. Its line says "needs you" and has the bar, because its tab is open.](docs/needs-you.png)
+
+### Dev servers and shells
+
+Panes without an agent are dim, so that the agents stand out. A command shows once it has run for about a second.
+
+![A tab with npm run dev above an empty shell. The list has a line for both.](docs/programs.png)
+
+### Folded
+
+Your key, or a click on `«`, folds the list. The strip has the same panes in the same order.
+
+![The list folded into a strip of tab numbers and dots at the edge of the window](docs/folded.png)
+
+The list takes at most half of the tab's height. If it is longer, it ends in a count such as `+3`. Shells are left out first, then other programs, then agents.
+
+## Options
+
+`setup` binds only the keys that you give it. Each option takes one key or a list of keys.
+
+| Option | Default | What the key does |
+| --- | --- | --- |
+| `key` | none | Shows the list, then folds and unfolds it. |
+| `next_pane` | none | Goes to the next pane, and skips the list. |
+| `previous_pane` | none | Goes to the previous pane, and skips the list. |
+
+Rex's own `cmd+]` and `cmd+[` also stop at the list, because it is a pane too. To skip it, give those keys to rex-roster:
+
+```lua
+require("plugins.rex-roster").setup{
+  key = "ctrl+a>a",
+  next_pane = "cmd+]",
+  previous_pane = "cmd+[",
+}
+```
+
+## Actions
+
+All of them are in the command palette. Type "Rex Roster" to find them.
+
+<img src="docs/palette.png" width="322" alt="The command palette with four actions: Fold or Unfold, Focus Next Pane, Focus Previous Pane, and Show or Hide in Every Tab">
+
+You can also run them in a terminal, or bind them yourself with `rex.bind`:
+
+```sh
+rex do rex_roster_toggle          # show or hide the list in every tab
+rex do rex_roster_fold            # fold or unfold it
+rex do rex_roster_next_pane       # go to the next pane
+rex do rex_roster_previous_pane   # go to the previous pane
+```
+
+To check your setup:
+
+```sh
+rex config check                  # does the config load?
+rex keymap | grep rex_roster      # which keys are bound?
+rex server status                 # is the plugin running?
+```
+
+## How it works
+
+rex-roster is a block plugin, written in Lua. Rex tells it when a tab, a pane, a program or an agent's status changes, and it draws the list again.
+
+It does not guess what an agent does from the text on its screen. Agents report that themselves, with Rex's [Program Status Protocol](https://www.superlogical.com/rex/docs/build/program-status.md). The list knows Claude Code, Codex, pi, OpenCode, Crush, Gemini, Cursor and Amp. An agent that does not report its status shows as a program.
+
+A Rex pane belongs to one tab, so every tab has a list of its own. All of them show the same panes in the same place.
+
+### Replies that end with a question
+
+An agent reports a permission or a question box as `blocked`, and the list shows "needs you". If a reply only ends with a question in its text, most agents report that they have finished.
+
+An extension or hook of your agent can mark such a reply. When the reply ends, print this to the agent's terminal:
 
 ```sh
 printf '\033]7501;state=idle:id=run-intent.needs-you\033\\'
 ```
 
-Remove it once you have answered:
+When you have answered, print this:
 
 ```sh
 printf '\033]7501;state=clear:id=run-intent.needs-you\033\\'
 ```
 
-Print them to the agent's own terminal, for example from a pi extension.
+## Good to know
+
+- **The first click only selects the list.** Rex for Mac 1.0.2 uses it to focus the pane, so click again to go somewhere.
+- **A click on another tab needs Remote Control.** Turn it on in Rex's Settings > General.
+- **Commands are visible.** If your shell puts the command in the terminal's title, as Oh My Zsh does, the list shows all of it, in every tab. That includes a password you typed in a command. Otherwise it shows only the program's name.
+- **Everything stays on your machine.** rex-roster uses no network and runs no other programs. It reads the titles, processes and statuses of your panes from Rex, and saves its place and size in `~/.local/state/rex-roster`.
+- **A Rex update can break it.** The API for blocks is still experimental. On a server older than 1.1, the plugin does nothing.
+
+## Update or remove
+
+To update:
+
+```sh
+git -C ~/.config/rex/plugins/rex-roster pull && rex config reload
+```
+
+To remove it, hide the list and delete the plugin's line from `init.lua`. Then delete its files:
+
+```sh
+rm -rf ~/.config/rex/plugins/rex-roster ~/.local/state/rex-roster && rex config reload
+```
 
 ## Development
 
 | File | What it does |
-|---|---|
-| `init.lua` | Has the actions and the keys. |
+| --- | --- |
+| `init.lua` | Has `setup`, the actions and the keys. |
 | `block.lua` | Keeps the list up to date and draws it. |
 | `panes.lua` | Opens, places and sizes the floating panes. |
 | `agents.lua` | Reads what runs in each pane. |
-| `view.lua` | Decides what the list shows. It makes no Rex calls. |
-| `test.lua` | Tests `view.lua` and parts of `agents.lua`. |
+| `view.lua` | Decides what the list shows. It makes no calls to Rex. |
+| `test.lua` | Has the tests. Run them with `rex do test.lua`. |
 
-Run the tests with `rex do test.lua`. After an edit, run `rex config reload`, because Rex does not notice changes behind the link.
+If your copy is a link to another folder, run `rex config reload` after an edit, because Rex does not see the change by itself.
 
-The settings are in `~/.local/state/rex-roster`.
+rex-roster is a personal project. Superlogical, which makes Rex, does not make or support it.
 
 ## License
 

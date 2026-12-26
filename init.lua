@@ -1,10 +1,11 @@
 -- rex-roster: every pane, and what its agent does, in a small floating list, in every tab, that folds to a strip.
 --   view.lua   what it shows and where    panes.lua  opening and sizing its panes
 --   block.lua  the live list              agents.lua what runs in each pane
---   test.lua   tests for view.lua
+--   test.lua   the tests
 
-local panes = require("rex-roster.panes")
-local view = require("rex-roster.view")
+local NAME = ... -- how your config loads this folder, such as "plugins.rex-roster"
+local panes = require(NAME .. ".panes")
+local view = require(NAME .. ".view")
 
 local M = {}
 
@@ -61,9 +62,18 @@ function M.focus(ctx, by)
   end
 end
 
-function M.setup(bind)
+local function bind(keys, action)
+  for _, key in ipairs(type(keys) == "table" and keys or { keys }) do rex.bind(key, action) end
+end
+
+-- Options, each a key or a list of keys, and none bound by default:
+--   key            shows the list, then folds and unfolds it
+--   next_pane      goes to the next pane, but never to the list
+--   previous_pane  goes to the previous pane, but never to the list
+function M.setup(options)
+  options = options or {}
   if not rex.plugin then return end -- Lua blocks need Rex Server 1.1
-  rex.plugin{ name = "rex-roster", module = "rex-roster.block" }
+  rex.plugin{ name = "rex-roster", module = NAME .. ".block", settings = { module = NAME } }
   rex.action{
     name = "rex_roster_fold", title = "Rex Roster: Fold or Unfold", keywords = "roster sidebar agents herdr strip collapse",
     run = M.fold,
@@ -72,12 +82,12 @@ function M.setup(bind)
     name = "rex_roster_toggle", title = "Rex Roster: Show or Hide in Every Tab", keywords = "roster sidebar agents herdr on off",
     run = M.toggle,
   }
-  bind("a", "rex_roster_fold")
-  -- Rex's own cmd+] and cmd+[ also stop at the roster.
+  -- Rex's own next and previous pane also stop at the list.
   rex.action{ name = "rex_roster_next_pane", title = "Rex Roster: Focus Next Pane", run = function(ctx) M.focus(ctx, 1) end }
   rex.action{ name = "rex_roster_previous_pane", title = "Rex Roster: Focus Previous Pane", run = function(ctx) M.focus(ctx, -1) end }
-  rex.bind("cmd+]", "rex_roster_next_pane")
-  rex.bind("cmd+[", "rex_roster_previous_pane")
+  bind(options.key, "rex_roster_fold")
+  bind(options.next_pane, "rex_roster_next_pane")
+  bind(options.previous_pane, "rex_roster_previous_pane")
 end
 
 return M

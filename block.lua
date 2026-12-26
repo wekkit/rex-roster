@@ -1,9 +1,10 @@
 -- The roster's block, and what keeps every roster up to date. Rex runs this file as one plugin, so all
 -- rosters share one list of panes.
 
-local panes = require("rex-roster.panes")
-local view = require("rex-roster.view")
-local running = require("rex-roster.agents")
+local NAME = rex.settings.module -- from init.lua
+local panes = require(NAME .. ".panes")
+local view = require(NAME .. ".view")
+local running = require(NAME .. ".agents")
 
 local REFRESH_SECONDS = 0.1 -- events come in bursts
 local FIRST_SECONDS = 0.02 -- a new roster stays blank until it knows which tab it is in

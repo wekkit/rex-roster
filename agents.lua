@@ -1,6 +1,6 @@
 -- Reads what runs in every pane, and what each agent is doing. Your own actions can use M.in_session too.
 
-local panes = require("rex-roster.panes")
+local panes = require((...):match("^(.*)%.") .. ".panes")
 
 local TERMINAL = "com.superlogical.terminal"
 

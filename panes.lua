@@ -2,7 +2,7 @@
 -- own roster, and all of them show the same list in the same place. The actions (init.lua) and the block
 -- (block.lua) run in separate Lua states and share this module and the settings file.
 
-local view = require("rex-roster.view")
+local view = require((...):match("^(.*)%.") .. ".view")
 
 local TERMINAL = "com.superlogical.terminal"
 local SETTINGS = os.getenv("HOME") .. "/.local/state/rex-roster"

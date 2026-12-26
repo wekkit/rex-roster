@@ -1,6 +1,7 @@
--- Run: rex do test.lua. The folder must be called rex-roster, because the files load each other by that name.
-package.path = debug.getinfo(1, "S").source:match("^(.*)/") .. "/../?.lua;" .. package.path
-local view = require("rex-roster.view")
+-- Run: rex do test.lua
+local folder, name = debug.getinfo(1, "S").source:match("^(.*)/([^/]+)/[^/]+$")
+package.path = folder .. "/?.lua;" .. folder .. "/?/init.lua;" .. package.path
+local view, agents_file = require(name .. ".view"), require(name .. ".agents")
 
 local failed = 0
 local function check(name, got, want)
@@ -113,12 +114,12 @@ check("previous pane", step("a", -1) .. step("f", -1) .. step("c", -1) .. step("
 check("from the roster itself", step("r", 1) .. step("r", -1), "af")
 check("a lone pane has no neighbor", view.neighbor({ focused_block_id = "a", layers = { { layout = pane("a") }, { layout = pane("r") } } }, "r", 1), nil)
 
-local topic = require("rex-roster.agents").topic
+local topic = agents_file.topic
 check("pi's topic", topic("Tab names - my-app"), "Tab names")
 check("pi's topic with its prefix", topic("π - Tab names - my-app"), "Tab names")
 check("a session without a name", topic("my-app"), nil)
 
-local state = require("rex-roster.agents").state
+local state = agents_file.state
 local WAITS = { app = "pi", id = "run-intent.needs-you", state = "idle" }
 check("a finished reply", state{ { app = "pi", state = "done" } }, "done")
 check("a reply that ends with a question", state{ { app = "pi", state = "done" }, WAITS }, "blocked")
@@ -128,7 +129,7 @@ check("another program", state{ { app = "brew", state = "done" } }, nil)
 
 -- What Rex says about real panes (rex block call -b BLOCK process, and title).
 local ZSH, LOGIN = { name = "zsh", argv0 = "-zsh", cwd = "/Users/k/dev/my-app" }, { name = "login" }
-local function describe(process, title) return table.concat({ require("rex-roster.agents").describe(process, title) }, " ") end
+local function describe(process, title) return table.concat({ agents_file.describe(process, title) }, " ") end
 check("a shell at its prompt", describe({ foreground = ZSH, ancestors = { LOGIN } }, { title = "k@mbp:~/dev/my-app", owner = { name = "zsh" } }), "shell my-app")
 check("a command, as typed", describe({ foreground = { name = "node", argv0 = "npm" }, ancestors = { ZSH, LOGIN } }, { title = "npm run dev", owner = { name = "zsh" } }), "program npm run dev")
 check("a script that a shell runs", describe({ foreground = { name = "bash", argv0 = "/bin/bash" }, ancestors = { ZSH, LOGIN } }, { title = "./dev.sh", owner = { name = "zsh" } }), "program ./dev.sh")
@@ -136,6 +137,23 @@ check("a program with its own title", describe({ foreground = { name = "vim", ar
 check("a pane without a shell", describe({ foreground = { name = "Python", argv0 = "/opt/x/MacOS/Python" } }, { title = "" }), "program Python")
 check("npm's own command line", describe({ foreground = { name = "node", argv0 = "npm run dev" } }, { title = "" }), "program npm run dev")
 check("a pane kept open after its command", describe({ last_exit = { exit_code = 1 } }, { title = "" }), "shell exited")
+
+-- What setup gives to Rex, from whatever folder the plugin is in.
+local function set_up(options)
+  local real, plugin, actions, keys = rex, nil, 0, {}
+  rex = {
+    plugin = function(entry) plugin = entry end,
+    action = function() actions = actions + 1 end,
+    bind = function(key, action) keys[#keys + 1] = key .. "=" .. action end,
+  }
+  local done, problem = pcall(require(name).setup, options)
+  rex = real
+  if not done then return problem end
+  return ("%s %s %d %s"):format(plugin.module, plugin.settings.module, actions, table.concat(keys, " "))
+end
+check("no options, no keys", set_up(), name .. ".block " .. name .. " 4 ")
+check("the keys you ask for", set_up{ key = { "ctrl+a>a", "ctrl+a>ctrl+a" }, next_pane = "cmd+]", previous_pane = "cmd+[" },
+  name .. ".block " .. name .. " 4 ctrl+a>a=rex_roster_fold ctrl+a>ctrl+a=rex_roster_fold cmd+]=rex_roster_next_pane cmd+[=rex_roster_previous_pane")
 
 print(failed == 0 and "ok: rex-roster view" or failed .. " failed")
 if failed > 0 then error("rex-roster tests failed", 0) end
