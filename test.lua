@@ -1,0 +1,141 @@
+-- Run: rex do test.lua. The folder must be called rex-roster, because the files load each other by that name.
+package.path = debug.getinfo(1, "S").source:match("^(.*)/") .. "/../?.lua;" .. package.path
+local view = require("rex-roster.view")
+
+local failed = 0
+local function check(name, got, want)
+  if got ~= want then
+    failed = failed + 1
+    print("FAIL " .. name .. "\n  got:  " .. tostring(got) .. "\n  want: " .. tostring(want))
+  end
+end
+local function text(rows, height)
+  local lines = {}
+  for y = 1, height do lines[y] = "" end
+  for _, row in ipairs(rows) do
+    if not lines[row.y] then check("fits in " .. height, row.y, "1.." .. height) return "" end
+    check("one row per line", lines[row.y], "")
+    for _, part in ipairs(row.parts) do lines[row.y] = lines[row.y] .. part[1] end
+  end
+  return table.concat(lines, "\n")
+end
+
+-- Two sessions. Tab 1 has a lead, tab 2 an agent beside a shell, tab 3 a server, tab 4 an agent in the other session.
+local function pane_in(id, session, tab, kind, name, state) return { block_id = id, session_id = session, session = session, tab = tab, kind = kind, name = name, state = state } end
+local list = {
+  pane_in("a", "trials", 1, "agent", "lead", "working"), pane_in("b", "trials", 2, "agent", "trial e2e", "blocked"), pane_in("s", "trials", 2, "shell", "my-app"),
+  pane_in("n", "trials", 3, "program", "npm run dev"), pane_in("c", "video", 4, "agent", "lead", "idle"),
+}
+local OPEN = {
+  "  trials", "1 ● lead · working", "2 ● trial e2e · needs you", "  · my-app", "3 ▸ npm run dev", "  video", "4 ○ lead · idle", "          «",
+}
+check("counts headings and panes", view.lines(list, false) .. " " .. view.lines(list, true), "7 5")
+check("open", text(view.rows(list, "b", 12, 8, false), 8), table.concat(OPEN, "\n"))
+check("folded", text(view.rows(list, "b", 3, 6, true), 6), "1 ●\n2 ●\n  ·\n3 ▸\n4 ○\n »")
+check("tab 10 has no shortcut", text(view.rows({ pane_in("a", "s", 10, "agent", "lead", "idle") }, nil, 3, 2, true), 2), "  ○\n »")
+
+local current, targets = {}, {}
+for _, row in ipairs(view.rows(list, "b", 12, 8, false)) do
+  if row.current then current[#current + 1] = row.y end
+  targets[row.y] = row.target
+end
+check("marks the pane you are in", table.concat(current, ","), "3")
+check("a line goes to its pane", targets[2].block_id .. targets[4].block_id .. targets[7].block_id, "asc")
+check("a heading goes nowhere", targets[1] or targets[6], nil)
+check("the last line folds", targets[8].fold, true)
+
+-- Too little space: shells go first, then programs, then agents, each from the bottom.
+check("hides the shell", text(view.rows(list, nil, 3, 5, true), 5), "1 ●\n2 ●\n4 ○\n+2\n »")
+check("then the server and the last agent", text(view.rows(list, nil, 3, 4, true), 4), "1 ●\n2 ●\n+3\n »")
+check("a heading goes with its last pane", text(view.rows(list, nil, 12, 5, false), 5), "  trials\n1 ● lead · working\n2 ● trial e2e · needs you\n+3\n          «")
+local behind = { pane_in("s", "s", 1, "shell", "src"), pane_in("a", "s", 1, "agent", "lead", "idle"), pane_in("b", "s", 2, "agent", "lead", "idle") }
+behind[4] = pane_in("t", "s", 3, "shell", "src")
+check("the number moves to the first pane that shows", text(view.rows(behind, nil, 3, 4, true), 4), "1 ○\n2 ○\n+2\n »")
+
+-- 40 panes in 10 sessions, 4 in each tab: every height adds up, and no agent hides while a shell shows.
+local many, KINDS = {}, { "shell", "agent", "program", "agent" }
+for index = 0, 39 do
+  many[#many + 1] = pane_in("p" .. index, "s" .. math.floor(index / 4), math.floor(index / 4) + 1, KINDS[index % 4 + 1], ("long 名前 "):rep(9), "idle")
+end
+for _, folded in ipairs{ false, true } do
+  for height = 1, 60 do
+    local rows = view.rows(many, nil, 12, height, folded)
+    text(rows, height)
+    local shown, hidden, kinds = 0, 0, {}
+    for _, row in ipairs(rows) do
+      if row.target and row.target.kind then shown, kinds[row.target.kind] = shown + 1, (kinds[row.target.kind] or 0) + 1 end
+      hidden = hidden + (tonumber(row.parts[1][1]:match("^%+(%d+)$")) or 0)
+    end
+    if height > 1 then check("adds up at " .. height, shown + hidden, 40) end
+    if kinds.shell or kinds.program then check("agents stay at " .. height, kinds.agent, 20) end
+    if kinds.shell then check("programs stay at " .. height, kinds.program, 10) end
+  end
+end
+
+-- The frame shrinks when you hide pane headers, and grows when you show them again.
+check("a blank row and column too many", ("%.1f"):format(view.corrected(3.6, 8, 10)), "1.6")
+check("a row cut off", ("%.1f"):format(view.corrected(1.6, 8, 6)), "3.6")
+check("the right size", ("%.1f"):format(view.corrected(1.6, 8, 8)), "1.6")
+check("never less than no frame", ("%.1f"):format(view.corrected(0.5, 8, 10)), "0.0")
+
+-- Rows a panel gets in a tab of 72 rows, where half is 36 and its border takes 3.6 of those.
+check("the whole list fits", view.fitting_height(14, false, 72, 3.6), 15)
+check("up to half of the tab, and no higher", view.fitting_height(60, false, 72, 3.6), 32)
+check("folded too", view.fitting_height(60, true, 72, 3.6), 32)
+check("a tiny tab still shows a pane", view.fitting_height(5, false, 10, 3.6) .. view.fitting_height(5, true, 8, 3.6), "43")
+
+-- Dragged somewhere while open, then folded and unfolded.
+local function show(bounds) return ("%.2f %.2f %.2f %.2f"):format(unpack(bounds)) end
+for name, case in pairs{
+  ["top left"] = { { 0, 0, 0.2, 0.3 }, "0.00 0.00 0.02 0.10" },
+  ["right edge"] = { { 0.8, 0.1, 0.2, 0.3 }, "0.98 0.10 0.02 0.10" },
+  ["bottom right"] = { { 0.75, 0.65, 0.2, 0.3 }, "0.93 0.85 0.02 0.10" },
+} do
+  local place = view.place(case[1])
+  check(name .. " folds in its corner", show(view.bounds(place, 0.02, 0.1)), case[2])
+  check(name .. " comes back", show(view.bounds(place, 0.2, 0.3)), show(case[1]))
+end
+check("never leaves the tab", show(view.bounds({ x = 0.95, y = 0.95 }, 0.2, 0.3)), "0.80 0.70 0.20 0.30")
+
+-- Panes a and b above each other, c beside them, then the roster and another floating pane.
+local function pane(id) return { block_id = id } end
+local window = { focused_block_id = "a", layers = {
+  { kind = "tiled", blocks = { pane("a"), pane("b"), pane("c") }, layout = { split = { before = { split = { before = pane("a"), after = pane("b") } }, after = pane("c") } } },
+  { kind = "floating", blocks = { pane("r") }, layout = pane("r") },
+  { kind = "floating", blocks = { pane("f") }, layout = pane("f") },
+} }
+local function step(from, by)
+  window.focused_block_id = from
+  return view.neighbor(window, "r", by)
+end
+check("next pane", step("a", 1) .. step("b", 1) .. step("c", 1) .. step("f", 1), "bcfa")
+check("previous pane", step("a", -1) .. step("f", -1) .. step("c", -1) .. step("b", -1), "fcba")
+check("from the roster itself", step("r", 1) .. step("r", -1), "af")
+check("a lone pane has no neighbor", view.neighbor({ focused_block_id = "a", layers = { { layout = pane("a") }, { layout = pane("r") } } }, "r", 1), nil)
+
+local topic = require("rex-roster.agents").topic
+check("pi's topic", topic("Tab names - my-app"), "Tab names")
+check("pi's topic with its prefix", topic("π - Tab names - my-app"), "Tab names")
+check("a session without a name", topic("my-app"), nil)
+
+local state = require("rex-roster.agents").state
+local WAITS = { app = "pi", id = "run-intent.needs-you", state = "idle" }
+check("a finished reply", state{ { app = "pi", state = "done" } }, "done")
+check("a reply that ends with a question", state{ { app = "pi", state = "done" }, WAITS }, "blocked")
+check("the same after a restart", state{ { app = "pi", state = "idle" }, WAITS }, "blocked")
+check("already working again", state{ { app = "pi", state = "working" }, WAITS }, "working")
+check("another program", state{ { app = "brew", state = "done" } }, nil)
+
+-- What Rex says about real panes (rex block call -b BLOCK process, and title).
+local ZSH, LOGIN = { name = "zsh", argv0 = "-zsh", cwd = "/Users/k/dev/my-app" }, { name = "login" }
+local function describe(process, title) return table.concat({ require("rex-roster.agents").describe(process, title) }, " ") end
+check("a shell at its prompt", describe({ foreground = ZSH, ancestors = { LOGIN } }, { title = "k@mbp:~/dev/my-app", owner = { name = "zsh" } }), "shell my-app")
+check("a command, as typed", describe({ foreground = { name = "node", argv0 = "npm" }, ancestors = { ZSH, LOGIN } }, { title = "npm run dev", owner = { name = "zsh" } }), "program npm run dev")
+check("a script that a shell runs", describe({ foreground = { name = "bash", argv0 = "/bin/bash" }, ancestors = { ZSH, LOGIN } }, { title = "./dev.sh", owner = { name = "zsh" } }), "program ./dev.sh")
+check("a program with its own title", describe({ foreground = { name = "vim", argv0 = "/usr/bin/vim" }, ancestors = { ZSH, LOGIN } }, { title = "a.lua + (~) - VIM", owner = { name = "vim" } }), "program vim")
+check("a pane without a shell", describe({ foreground = { name = "Python", argv0 = "/opt/x/MacOS/Python" } }, { title = "" }), "program Python")
+check("npm's own command line", describe({ foreground = { name = "node", argv0 = "npm run dev" } }, { title = "" }), "program npm run dev")
+check("a pane kept open after its command", describe({ last_exit = { exit_code = 1 } }, { title = "" }), "shell exited")
+
+print(failed == 0 and "ok: rex-roster view" or failed .. " failed")
+if failed > 0 then error("rex-roster tests failed", 0) end
