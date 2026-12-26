@@ -132,11 +132,57 @@ local ZSH, LOGIN = { name = "zsh", argv0 = "-zsh", cwd = "/Users/k/dev/my-app" }
 local function describe(process, title) return table.concat({ agents_file.describe(process, title) }, " ") end
 check("a shell at its prompt", describe({ foreground = ZSH, ancestors = { LOGIN } }, { title = "k@mbp:~/dev/my-app", owner = { name = "zsh" } }), "shell my-app")
 check("a command, as typed", describe({ foreground = { name = "node", argv0 = "npm" }, ancestors = { ZSH, LOGIN } }, { title = "npm run dev", owner = { name = "zsh" } }), "program npm run dev")
+local function typed(title) return describe({ foreground = { name = "node", argv0 = "npm run dev", cwd = "/home/ada/code/shop" }, ancestors = { { name = "bash" }, LOGIN } }, { title = title, owner = { name = "bash" } }) end
+for _, title in ipairs{ "ada@box: ~/code/shop", "ada@box:~/code/shop", "[ada@box shop]", "shop", "~/code/shop", "/home/ada/code/shop", "~" } do
+  check("bash leaves its prompt in the title: " .. title, typed(title), "program npm run dev")
+end
+for _, title in ipairs{ "npm run dev", "npm run dev ~/code/shop", "ssh ada@box", "vim src/shop", "./shop.sh", "~/bin/serve --port 80" } do
+  check("a command in the title: " .. title, typed(title), "program " .. title)
+end
 check("a script that a shell runs", describe({ foreground = { name = "bash", argv0 = "/bin/bash" }, ancestors = { ZSH, LOGIN } }, { title = "./dev.sh", owner = { name = "zsh" } }), "program ./dev.sh")
 check("a program with its own title", describe({ foreground = { name = "vim", argv0 = "/usr/bin/vim" }, ancestors = { ZSH, LOGIN } }, { title = "a.lua + (~) - VIM", owner = { name = "vim" } }), "program vim")
 check("a pane without a shell", describe({ foreground = { name = "Python", argv0 = "/opt/x/MacOS/Python" } }, { title = "" }), "program Python")
 check("npm's own command line", describe({ foreground = { name = "node", argv0 = "npm run dev" } }, { title = "" }), "program npm run dev")
 check("a pane kept open after its command", describe({ last_exit = { exit_code = 1 } }, { title = "" }), "shell exited")
+
+-- Rex shows the panes you are not in at 57% opacity, and the list is one of them. Its colours must still stand out from
+-- the background, and the text also from the bar: a contrast of 3 to 1, as WCAG asks of large text and icons.
+local function light_of(rgb)
+  local sum = 0
+  for index, weight in ipairs{ 0.2126, 0.7152, 0.0722 } do
+    local c = rgb[index] / 255
+    sum = sum + weight * (c <= 0.03928 and c / 12.92 or ((c + 0.055) / 1.055) ^ 2.4)
+  end
+  return sum
+end
+local function rgb(hex) return { tonumber(hex:sub(2, 3), 16), tonumber(hex:sub(4, 5), 16), tonumber(hex:sub(6, 7), 16) } end
+local function faded(colour, behind)
+  local mixed = {}
+  for index = 1, 3 do mixed[index] = colour[index] * 0.57 + behind[index] * 0.43 end
+  return mixed
+end
+local function contrast(a, b)
+  local high, low = math.max(light_of(a), light_of(b)), math.min(light_of(a), light_of(b))
+  return (high + 0.05) / (low + 0.05)
+end
+for scheme, background in pairs{ light = "#ffffff", dark = "#14161c" } do
+  local behind = rgb(background)
+  for name, colour in pairs(view.COLOUR) do
+    local got = contrast(faded(rgb(colour[scheme]), behind), behind)
+    check(("%s is readable on a %s theme (%.1f)"):format(name, scheme, got), got >= 3, true)
+  end
+  local got = contrast(faded(rgb(view.COLOUR.text[scheme]), behind), faded(rgb(view.BAR[scheme]), behind))
+  check(("text is readable on the bar of a %s theme (%.1f)"):format(scheme, got), got >= 3, true)
+end
+
+-- The first save in a home folder without .local/state.
+local home, getenv, loaded = os.tmpname() .. "-home", os.getenv, package.loaded[name .. ".panes"]
+os.getenv = function(key) if key == "HOME" then return home end return getenv(key) end
+package.loaded[name .. ".panes"] = nil
+local fresh = require(name .. ".panes")
+local saved, problem = pcall(fresh.save, { on = true })
+check("saves its settings in a new home folder", saved and fresh.settings().on or problem, true)
+os.getenv, package.loaded[name .. ".panes"] = getenv, loaded
 
 -- What setup gives to Rex, from whatever folder the plugin is in.
 local function set_up(options)

@@ -44,14 +44,22 @@ function M.name(agent)
   return agent.label or read_topic({ session_id = agent.session_id, block_id = agent.block_id }, agent.app)
 end
 
+-- Many shells keep their prompt in the title while a command runs: "ada@box: ~/shop", or only the folder.
+local function is_prompt(title, folder)
+  if title:match("^%[?[^%s@]+@[^%s@]+[:%s]") or title == folder or title == "~" then return true end
+  return title:match("^[~/]") and title:match("[^/]+$") == folder
+end
+
 -- What a terminal without an agent runs, "program" or "shell" for a shell at its prompt, and what to call it:
--- the command or the folder. zsh sets the title to the command as you typed it.
+-- the command or the folder. Some shells set the title to the command as you typed it, such as zsh with Oh My Zsh.
 function M.describe(process, title)
   local front, under_shell = process.foreground, false
   if not front then return "shell", process.last_exit and "exited" or "shell" end
   for _, parent in ipairs(process.ancestors or {}) do under_shell = under_shell or SHELLS[parent.name] end
-  if SHELLS[front.name] and not under_shell then return "shell", (front.cwd or ""):match("[^/]+$") or "/" end
-  if under_shell and title.owner and SHELLS[title.owner.name] and title.title ~= "" then return "program", title.title end
+  local folder = (front.cwd or ""):match("[^/]+$") or "/"
+  if SHELLS[front.name] and not under_shell then return "shell", folder end
+  local typed = under_shell and title.owner and SHELLS[title.owner.name] and title.title or ""
+  if typed ~= "" and not is_prompt(typed, folder) then return "program", typed end
   local command = front.argv0 or front.name
   return "program", command:match("^%S*/(.+)$") or command
 end

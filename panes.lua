@@ -5,7 +5,8 @@
 local view = require((...):match("^(.*)%.") .. ".view")
 
 local TERMINAL = "com.superlogical.terminal"
-local SETTINGS = os.getenv("HOME") .. "/.local/state/rex-roster"
+local STATE = os.getenv("HOME") .. "/.local/state"
+local SETTINGS = STATE .. "/rex-roster"
 
 local M = { FLAVOR = "com.keithchia.rex-roster.list", CREATOR = "com.keithchia.rex-roster" }
 
@@ -26,6 +27,7 @@ function M.settings()
 end
 
 function M.save(settings)
+  rex.fs.mkdir(STATE) -- a new Mac does not have it
   local file, problem = io.open(SETTINGS, "w")
   if not file then error(problem, 0) end
   file:write(rex.json.encode(settings) .. "\n")

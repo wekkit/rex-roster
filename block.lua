@@ -12,14 +12,11 @@ local PROGRAM_SECONDS = 1 -- a command that ends sooner never shows
 local SETTLE_SECONDS = 0.5 -- the app has finished moving and sizing panes
 local NOTICE_SECONDS = 8
 
--- Rex fades every pane but the one you are in, and the roster never keeps the focus. So these colours are
--- much brighter than they should look: at a content opacity of 57%, white comes out as a mid grey.
-local COLOUR = { text = "#ffffff", bold = "#ffffff", dim = "#c9cee6", red = "#ff5f5f", blue = "#5cc8ff", yellow = "#ffd23f", green = "#4dff8c" }
-local STYLE = {}
-for name, colour in pairs(COLOUR) do STYLE[name] = rex.tui.style{ fg = colour, bold = name == "bold" or nil } end
-local BAR = "#4a4f7d" -- behind the pane you are in
-local BAR_STYLE = {}
-for name, colour in pairs(COLOUR) do BAR_STYLE[name] = rex.tui.style{ fg = colour, bg = BAR, bold = name == "bold" or nil } end
+local STYLE, BAR_STYLE = {}, {}
+for name, colour in pairs(view.COLOUR) do
+  STYLE[name] = rex.tui.style{ fg = colour, bold = name == "bold" or nil }
+  BAR_STYLE[name] = rex.tui.style{ fg = colour, bg = view.BAR, bold = name == "bold" or nil }
+end
 
 local blocks = {} -- open rosters by block ID
 local list = {} -- every pane but the rosters, in the order of the sessions and their tabs

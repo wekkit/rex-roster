@@ -4,6 +4,19 @@ local M = {}
 
 M.OPEN, M.FOLDED = 28, 3 -- columns
 
+-- Rex fades every pane but the one you are in, and the list never keeps the focus. So these colours are much
+-- stronger than they should look (test.lua checks them).
+M.COLOUR = {
+  text = { light = "#000000", dark = "#ffffff" },
+  bold = { light = "#000000", dark = "#ffffff" },
+  dim = { light = "#2b3048", dark = "#c9cee6" },
+  red = { light = "#c40000", dark = "#ff7676" },
+  blue = { light = "#0038b0", dark = "#5cc8ff" },
+  yellow = { light = "#623a00", dark = "#ffd23f" },
+  green = { light = "#00501c", dark = "#4dff8c" },
+}
+M.BAR = { light = "#c3c9f0", dark = "#4a4f7d" } -- behind the pane you are in
+
 local STATE = {
   blocked = { mark = "●", style = "blue", text = "needs you" },
   error = { mark = "●", style = "red", text = "failed" },
