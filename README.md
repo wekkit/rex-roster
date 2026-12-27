@@ -37,7 +37,7 @@ Once it is on, the list opens at the top left of every tab, and it stays on afte
 
 ### With rexpkg
 
-This works once rex-roster is listed in the [community marketplace](https://rexpluginmarketplace.com). With [rexpkg](https://github.com/bedirhangull/rexpkg) set up, run:
+rex-roster is in the [community marketplace](https://rexpluginmarketplace.com/plugins/rex-roster). With [rexpkg](https://github.com/bedirhangull/rexpkg) set up, run:
 
 ```sh
 rexpkg install rex-roster
