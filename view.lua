@@ -77,7 +77,7 @@ function M.rows(list, here, width, height, folded)
       session = pane.session_id
       rows[#rows + 1] = { y = #rows + 1, parts = { { "  " .. pane.session, "bold" } } }
     end
-    local state = STATE[pane.state] or MARK[pane.kind]
+    local state = STATE[pane.state] or pane.icon or MARK[pane.kind]
     local current = pane.block_id == here
     local style = (current or pane.kind == "agent") and "text" or "dim"
     local parts = { { pane.tab ~= tab and pane.tab <= 9 and pane.tab .. " " or "  ", current and "text" or "dim" }, { state.mark, state.style } }

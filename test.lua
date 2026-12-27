@@ -33,6 +33,16 @@ local OPEN = {
 check("counts headings and panes", view.lines(list, false) .. " " .. view.lines(list, true), "7 5")
 check("open", text(view.rows(list, "b", 12, 8, false), 8), table.concat(OPEN, "\n"))
 check("folded", text(view.rows(list, "b", 3, 6, true), 6), "1 ●\n2 ●\n  ·\n3 ▸\n4 ○\n »")
+-- A pane with an icon of its own.
+local icons = { logs = { mark = "≡", colour = "yellow" } }
+local logs = pane_in("r", "s", 2, "program", "logs")
+logs.icon = agents_file.icon({ kind = "program", label = "logs" }, icons)
+check("its own icon, open and folded", text(view.rows({ logs }, nil, 12, 3, false), 3) .. text(view.rows({ logs }, nil, 3, 2, true), 2), "  s\n2 ≡ logs\n          «2 ≡\n »")
+check("in its own colour", view.rows({ logs }, nil, 3, 2, true)[1].parts[2][2], "yellow")
+check("a shell in a folder of that name keeps its dot", agents_file.icon({ kind = "shell", name = "logs" }, icons), nil)
+check("an agent keeps its state", agents_file.icon({ kind = "agent", label = "logs" }, icons), nil)
+check("no icons", agents_file.icon({ kind = "program", label = "logs" }, nil), nil)
+
 check("tab 10 has no shortcut", text(view.rows({ pane_in("a", "s", 10, "agent", "lead", "idle") }, nil, 3, 2, true), 2), "  ○\n »")
 
 local current, targets = {}, {}
@@ -198,6 +208,7 @@ local function set_up(options)
   return ("%s %s %d %s"):format(plugin.module, plugin.settings.module, actions, table.concat(keys, " "))
 end
 check("no options, no keys", set_up(), name .. ".block " .. name .. " 4 ")
+check("a colour that is not there", tostring(set_up{ icons = { logs = { mark = "≡", colour = "pink" } } }):match("icons%.logs.*"), "icons.logs needs a mark and a colour: blue, dim, green, red, text or yellow")
 check("the keys you ask for", set_up{ key = { "ctrl+a>a", "ctrl+a>ctrl+a" }, next_pane = "cmd+]", previous_pane = "cmd+[" },
   name .. ".block " .. name .. " 4 ctrl+a>a=rex_roster_fold ctrl+a>ctrl+a=rex_roster_fold cmd+]=rex_roster_next_pane cmd+[=rex_roster_previous_pane")
 

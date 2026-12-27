@@ -62,18 +62,29 @@ function M.focus(ctx, by)
   end
 end
 
+local COLOURS = { blue = true, dim = true, green = true, red = true, text = true, yellow = true }
+local function check_icons(icons)
+  for label, icon in pairs(icons or {}) do
+    if type(icon) ~= "table" or type(icon.mark) ~= "string" or not COLOURS[icon.colour] then
+      error("rex-roster: icons." .. label .. " needs a mark and a colour: blue, dim, green, red, text or yellow", 0)
+    end
+  end
+  return icons
+end
+
 local function bind(keys, action)
   for _, key in ipairs(type(keys) == "table" and keys or { keys }) do rex.bind(key, action) end
 end
 
--- Options, each a key or a list of keys, and none bound by default:
+-- Options. The first three are each a key or a list of keys, and none is bound by default:
 --   key            shows the list, then folds and unfolds it
 --   next_pane      goes to the next pane, but never to the list
 --   previous_pane  goes to the previous pane, but never to the list
+--   icons          marks for programs, by the label of their pane: { logs = { mark = "≡", colour = "yellow" } }
 function M.setup(options)
   options = options or {}
   if not rex.plugin then return end -- Lua blocks need Rex Server 1.1
-  rex.plugin{ name = "rex-roster", module = NAME .. ".block", settings = { module = NAME } }
+  rex.plugin{ name = "rex-roster", module = NAME .. ".block", settings = { module = NAME, icons = check_icons(options.icons) } }
   rex.action{
     name = "rex_roster_fold", title = "Rex Roster: Fold or Unfold", keywords = "roster sidebar agents herdr strip collapse",
     run = M.fold,

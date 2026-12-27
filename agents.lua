@@ -64,6 +64,12 @@ function M.describe(process, title)
   return "program", command:match("^%S*/(.+)$") or command
 end
 
+-- The icon that the options give to a program's pane, by the label of the pane. An agent keeps its dot, which says more.
+function M.icon(pane, icons)
+  local icon = pane.kind == "program" and pane.label and icons and icons[pane.label]
+  return icon and { mark = icon.mark, style = icon.colour } or nil
+end
+
 local function read_pane(session, window, block, tab)
   local at = { session_id = session.session_id, block_id = block.block_id }
   local label = block.label ~= "shell" and block.label or nil
@@ -86,10 +92,14 @@ local function read_pane(session, window, block, tab)
 end
 
 -- Adds the panes in one tab to `found`, without the roster. `tab` is the tab's number.
-function M.add(found, session, window, tab)
+function M.add(found, session, window, tab, icons)
   for _, layer in ipairs(window.layers) do
     for _, block in ipairs(layer.blocks) do
-      if block.flavor ~= panes.FLAVOR then found[#found + 1] = read_pane(session, window, block, tab) end
+      if block.flavor ~= panes.FLAVOR then
+        local pane = read_pane(session, window, block, tab)
+        pane.icon = M.icon(pane, icons)
+        found[#found + 1] = pane
+      end
     end
   end
 end

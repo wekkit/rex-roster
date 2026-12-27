@@ -51,7 +51,7 @@ local function read_session(session, found, open, tabs, settings)
     end
     if settings.on then fill(session.session_id, window, tab, settings) end
     tabs = tabs + 1
-    running.add(found, session, window, tabs)
+    running.add(found, session, window, tabs, rex.settings.icons)
   end
   return tabs
 end

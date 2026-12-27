@@ -95,7 +95,7 @@ Drag the list by its title. If Rex hides the titles of your panes, move the poin
 
 ## Options
 
-`setup` binds only the keys that you give it. Each option takes one key or a list of keys.
+`setup` binds only the keys that you give it. Each of these options takes one key or a list of keys.
 
 | Option | Default | What the key does |
 | --- | --- | --- |
@@ -114,6 +114,18 @@ require("plugins.rex-roster").setup{
   previous_pane = "cmd+[",
 }
 ```
+
+### Icons of your own
+
+A program normally has a small triangle. `icons` gives the programs that you look for another mark, by the label of their pane:
+
+```lua
+require("plugins.rex-roster").setup{
+  icons = { logs = { mark = "≡", colour = "yellow" } },
+}
+```
+
+The mark has room for one column. The colour is `blue`, `dim`, `green`, `red`, `text` or `yellow`. Agents and shells keep their dots. To give a pane a label, start it with `rex split --label logs -- <command>`.
 
 ## Actions
 
