@@ -214,5 +214,12 @@ check("a colour that is not there", tostring(set_up{ icons = { logs = { mark = "
 check("the keys you ask for", set_up{ key = { "ctrl+a>a", "ctrl+a>ctrl+a" }, next_pane = "cmd+]", previous_pane = "cmd+[" },
   name .. ".block " .. name .. " 4 ctrl+a>a=rex_roster_fold ctrl+a>ctrl+a=rex_roster_fold cmd+]=rex_roster_next_pane cmd+[=rex_roster_previous_pane")
 
+-- Rex leaves the windows out when a session has none.
+local view_of = rex.session.view
+rex.session.view = function() return { label = "empty" } end
+local read, found = pcall(agents_file.in_session, "session:1")
+rex.session.view = view_of
+check("a session without windows", read and #found or found, 0)
+
 print(failed == 0 and "ok: rex-roster view" or failed .. " failed")
 if failed > 0 then error("rex-roster tests failed", 0) end

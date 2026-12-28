@@ -109,7 +109,7 @@ function M.in_session(session_id)
   local shown, problem = rex.session.view{ session_id = session_id }
   if not shown then error(problem, 0) end
   local found, agents = {}, {}
-  for index, window in ipairs(shown.windows) do M.add(found, { session_id = session_id }, window, index) end
+  for index, window in ipairs(shown.windows or {}) do M.add(found, { session_id = session_id }, window, index) end
   for _, pane in ipairs(found) do
     if pane.kind == "agent" then agents[#agents + 1] = pane end
   end
