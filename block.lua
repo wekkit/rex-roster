@@ -70,9 +70,9 @@ local function arrange(open)
   end
   if changed then panes.save(settings) end
   for _, roster in ipairs(open) do
-    local columns, rows
-    bounds[roster.tab.roster], columns, rows = panes.arrange(roster.session_id, roster.tab, settings)
-    blocks[roster.tab.roster].cache.want = { columns = columns, rows = rows }
+    local cache, columns, rows = blocks[roster.tab.roster].cache, nil, nil
+    bounds[roster.tab.roster], columns, rows, cache.measured = panes.arrange(roster.session_id, roster.tab, settings, cache.tab)
+    cache.want = { columns = columns, rows = rows }
   end
 end
 
@@ -101,12 +101,19 @@ end
 
 -- Runs once a roster has a new size. The app sizes only panes that are on screen, so a new size is a fresh one,
 -- while an old size may belong to a tab you have not looked at since something changed.
-local function learn_frame(self)
+--
+-- In a tab without a terminal, a wrong size means that the size of the tab was wrong. The border is the same in
+-- every tab, so nothing is learned about it there.
+local function learn_size(self)
   local want, got = self.cache.want, self.cache.size
   if not blocks[self.id] or not want or not got then return end
   if want.columns == got.columns and want.rows == got.rows then return end
   local settings = panes.settings()
-  local frame = settings.frame
+  local frame, share = settings.frame, bounds[self.id]
+  if not self.cache.measured then
+    self.cache.tab = { columns = view.tab_cells(got.columns, frame.columns, share[3]), rows = view.tab_cells(got.rows, frame.rows, share[4]) }
+    return refresh_soon()
+  end
   settings.frame = { columns = view.corrected(frame.columns, want.columns, got.columns), rows = view.corrected(frame.rows, want.rows, got.rows) }
   panes.save(settings)
   refresh_soon()
@@ -119,7 +126,7 @@ local function note_size(self, columns, rows)
   local size = { columns = columns, rows = rows }
   self.cache.size = size
   if not before then return end
-  self:after(SETTLE_SECONDS, function() if self.cache.size == size then learn_frame(self) end end)
+  self:after(SETTLE_SECONDS, function() if self.cache.size == size then learn_size(self) end end)
 end
 
 local function notice(self, text)

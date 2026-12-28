@@ -13,7 +13,7 @@ local M = { FLAVOR = "com.keithchia.rex-roster.list", CREATOR = "com.keithchia.r
 -- { on, folded, place, lines, times, frame }. The place is the top left corner until you drag the roster. The lines are how
 -- many the list took last, open and folded, so that a new roster opens at the right height. `times` goes up each time the rosters
 -- are shown. `frame` is how many columns and rows the border, padding and header of a pane take. It depends on
--- your Rex settings and font, which Rex does not share, so the roster learns it (block.lua: learn_frame).
+-- your Rex settings and font, which Rex does not share, so the roster learns it (block.lua: learn_size).
 function M.settings()
   local file = io.open(SETTINGS, "r")
   local text = file and file:read("*a")
@@ -61,17 +61,19 @@ local function find(node, block_id)
 end
 
 -- How big the roster should be: its columns and rows, and the shares of the tab that they and the border take.
--- Rex places a floating pane by shares, so this needs the tab's own size in cells, which comes last.
-local function measure(session_id, found, settings)
+-- Rex places a floating pane by shares, so this needs the tab's own size in cells, which comes last. It comes
+-- from a terminal in the tab. Other panes do not tell their size, so without a terminal it is `tab`, which the
+-- roster works out from its own pane (block.lua: learn_size), or at first a guess.
+local function measure(session_id, found, settings, tab)
   local node = found.terminal and find(found.tiled.layout, found.terminal)
   -- rex.block.call and rex.session reach only the block's own session when a block runs this.
   local size = node and rex.call(TERMINAL .. ".size", { session_id = session_id, block_id = found.terminal, args = {} })
   local frame = settings.frame
-  local tab_columns = size and (size.columns + frame.columns) / node.rect[3] or 200
-  local tab_rows = size and (size.rows + frame.rows) / node.rect[4] or 50
+  local tab_columns = size and (size.columns + frame.columns) / node.rect[3] or tab and tab.columns or 200
+  local tab_rows = size and (size.rows + frame.rows) / node.rect[4] or tab and tab.rows or 50
   local columns = settings.folded and view.FOLDED or view.OPEN
   local rows = view.fitting_height(settings.folded and settings.lines.folded or settings.lines.open, settings.folded, tab_rows, frame.rows)
-  return columns, rows, (columns + frame.columns) / tab_columns, (rows + frame.rows) / tab_rows, tab_columns, tab_rows
+  return columns, rows, (columns + frame.columns) / tab_columns, (rows + frame.rows) / tab_rows, tab_columns, tab_rows, size ~= nil
 end
 
 -- Returns nil and a message if Rex refuses.
@@ -92,17 +94,18 @@ function M.open(session_id, window, settings)
   return true
 end
 
--- Puts a tab's roster in its place at its size. Returns its bounds, and the columns and rows it should get.
-function M.arrange(session_id, found, settings)
+-- Puts a tab's roster in its place at its size. Returns its bounds, the columns and rows it should get, and
+-- whether a terminal gave the size of the tab.
+function M.arrange(session_id, found, settings, tab)
   local now = found.layer.bounds
-  local columns, rows, width, height, tab_columns, tab_rows = measure(session_id, found, settings)
+  local columns, rows, width, height, tab_columns, tab_rows, measured = measure(session_id, found, settings, tab)
   local want = view.bounds(settings.place, width, height)
   local function off(index, cells) return math.abs(now[index] - want[index]) * cells > 0.02 end
   if off(1, tab_columns) or off(2, tab_rows) or off(3, tab_columns) or off(4, tab_rows) then
     local done = rex.call("session.resize_layer", { session_id = session_id, layer_id = found.layer.layer_id, bounds = want })
-    if done then return want, columns, rows end
+    if done then return want, columns, rows, measured end
   end
-  return now, columns, rows
+  return now, columns, rows, measured
 end
 
 -- Every tab of every session, as { session_id, window }.

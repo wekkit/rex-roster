@@ -87,6 +87,8 @@ end
 check("a blank row and column too many", ("%.1f"):format(view.corrected(3.6, 8, 10)), "1.6")
 check("a row cut off", ("%.1f"):format(view.corrected(1.6, 8, 6)), "3.6")
 check("the right size", ("%.1f"):format(view.corrected(1.6, 8, 8)), "1.6")
+-- A tab of 271 by 77 cells, taken for 200 by 50: 8 rows and a border of 1 got 0.18 of it, which is 13.86 rows.
+check("the size of a tab without a terminal", view.tab_cells(12.86, 1, 0.18), 77)
 check("never less than no frame", ("%.1f"):format(view.corrected(0.5, 8, 10)), "0.0")
 
 -- Rows a panel gets in a tab of 72 rows, where half is 36 and its border takes 3.6 of those.

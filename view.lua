@@ -43,6 +43,11 @@ function M.corrected(frame, want, got)
   return math.max(0, frame + want - got)
 end
 
+-- How many cells a tab has along one side, from a pane that got `got` cells for `share` of it.
+function M.tab_cells(got, frame, share)
+  return (got + frame) / share
+end
+
 -- How many rows the roster gets: its lines and the fold button, but with its border at most half of the tab.
 -- A longer list ends in "+3".
 function M.fitting_height(lines, folded, tab_rows, border_rows)
